@@ -44,6 +44,7 @@ export class GameEngine {
   private playerHealth: number = 100
   private bogatyrs: Bogatyr[] = []
   private botAIs: BotAI[] = []
+  private ladders: { base: THREE.Vector3; top: THREE.Vector3 }[] = []
 
   private isRunning: boolean = false
   private animationFrameId: number | null = null
@@ -106,8 +107,9 @@ export class GameEngine {
     sun.shadow.bias = -0.0004
     sun.shadow.normalBias = 0.02
     this.scene.add(sun)
-    this.scene.add(new THREE.AmbientLight(0x5a6a8a, 0.45))
-    this.scene.add(new THREE.HemisphereLight(0x9ab8e0, 0x3d3226, 0.5))
+    this.scene.add(new THREE.AmbientLight(0x5a6a8a, 0.55))
+    this.scene.add(new THREE.HemisphereLight(0x9ab8e0, 0x3d3226, 0.55))
+
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     pmrem.dispose()
@@ -170,8 +172,8 @@ export class GameEngine {
     document.addEventListener('keydown', (event) => {
       if (event.code === 'Digit1') this.switchWeapon('bow')
       if (event.code === 'Digit2') this.switchWeapon('sword')
-      (if (event.code === 'KeyE') this.interactWithDoors()
-      if (event.code === 'KeyL') this.interactWithLadders())
+      if (event.code === 'KeyE') this.interactWithDoors()
+      if (event.code === 'KeyL') this.interactWithLadders()
     })
   }
 
@@ -181,6 +183,22 @@ export class GameEngine {
     this.audio.step()
   }
 
+  private interactWithLadders(): void {
+    const playerPos = this.playerController.getPosition()
+    for (const ladder of this.ladders) {
+      const dist = playerPos.distanceTo(ladder.base)
+      if (dist < 5) {
+        this.playerController.startClimb(ladder.top)
+        this.hud.toast('Подъём по лестнице...')
+        return
+      }
+    }
+    if (this.playerController.getState().isClimbing) {
+      this.playerController.stopClimb()
+      this.hud.toast('Спуск')
+    }
+  }
+
   private switchWeapon(slot: WeaponSlot): void {
     if (this.activeWeapon === slot) return
     this.bowSystem.cancelDraw()
@@ -188,8 +206,6 @@ export class GameEngine {
     this.weaponSystem.getMesh().visible = slot === 'sword'
     this.bowSystem.getMesh().visible = slot === 'bow'
   }
-
-  private ladders: { base: THREE.Vector3; top: THREE.Vector3 }[] = []
 
   private createBogatyrs(): void {
     const configs: Array<{ pos: [number, number, number]; role: 'melee' | 'archer'; patrol: Array<[number, number]> }> = [
@@ -411,22 +427,6 @@ export class GameEngine {
     })
 
     this.renderer.render(this.scene, this.camera)
-  }
-
-  private interactWithLadders(): void {
-    const playerPos = this.playerController.getPosition()
-    for (const ladder of this.ladders) {
-      const dist = playerPos.distanceTo(ladder.base)
-      if (dist < 5) {
-        this.playerController.startClimb(ladder.top)
-        this.hud.toast("Подъём по лестнице...")
-        return
-      }
-    }
-    if (this.playerController.getState().isClimbing) {
-      this.playerController.stopClimb()
-      this.hud.toast("Спуск")
-    }
   }
 
   private onWindowResize = (): void => {
