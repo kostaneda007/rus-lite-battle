@@ -30,7 +30,7 @@ export class Bogatyr {
   private bowArrow: THREE.Mesh | null = null
   private breathPhase: number = 0
   private walkPhase: number = 0
-  private lastPos: THREE.Vector3 = new THREE.Vector3()
+  private lastPos: THREE.Vector3 | null = null
   private healthBar: THREE.Mesh
   private healthBarBg: THREE.Mesh
 
@@ -42,7 +42,6 @@ export class Bogatyr {
     this.bodyParts = this.buildBody()
     this.healthBar = this.createHealthBar()
     this.healthBarBg = this.createHealthBarBg()
-    this.lastPos.copy(this.mesh.position)
   }
 
   private buildBody() {
@@ -65,15 +64,15 @@ export class Bogatyr {
     const legL = new THREE.Group()
     const legR = new THREE.Group()
     for (const [group, side] of [[legL, -1], [legR, 1]] as Array<[THREE.Group, number]>) {
-      group.position.set(side * 0.15, 0.8, 0)
-      const pants = add(group, new THREE.SphereGeometry(0.16, 8, 6), blue, 0, -0.25, 0)
-      pants.scale.set(1, 1.35, 1)
-      add(group, new THREE.CylinderGeometry(0.11, 0.12, 0.32, 8), leather, 0, -0.64, 0)
-      add(group, new THREE.BoxGeometry(0.14, 0.1, 0.26), leather, 0, -0.75, 0.05)
+      group.position.set(side * 0.15, 0.78, 0)
+      const pants = add(group, new THREE.SphereGeometry(0.15, 8, 6), blue, 0, -0.22, 0)
+      pants.scale.set(1, 1.3, 1)
+      add(group, new THREE.CylinderGeometry(0.11, 0.12, 0.3, 8), leather, 0, -0.58, 0)
+      add(group, new THREE.BoxGeometry(0.14, 0.1, 0.26), leather, 0, -0.72, 0.05)
       this.mesh.add(group)
     }
 
-    const skirtRows: Array<[number, number, number]> = [[0.86, 0.30, 0.34], [0.98, 0.32, 0.36], [1.10, 0.34, 0.38]]
+    const skirtRows: Array<[number, number, number]> = [[0.84, 0.30, 0.34], [0.96, 0.32, 0.36], [1.08, 0.34, 0.38]]
     for (const [y, rt, rb] of skirtRows) {
       add(this.mesh, new THREE.CylinderGeometry(rt, rb, 0.12, 10), this.armorMat, 0, y, 0)
       const rim = add(this.mesh, new THREE.TorusGeometry(rb, 0.012, 6, 14), gold, 0, y - 0.06, 0)
@@ -203,30 +202,33 @@ export class Bogatyr {
     return bg
   }
 
-  public setDraw(p: number): void {
-    if (this.role !== 'archer' || !this.bowString || !this.bowArrow) return
-    this.bowString.position.z = p * 0.16
-    this.bowArrow.position.z = p * 0.16 - 0.25
-    this.bodyParts.rightArm.rotation.x = -0.3 - p * 0.5
-  }
-
   public update(deltaTime: number): void {
     if (!this.isAlive) return
+
+    // Первый кадр после спавна/респавна: запоминаем позицию, без скачка фазы
+    if (!this.lastPos) {
+      this.lastPos = this.mesh.position.clone()
+      return
+    }
+
     const dx = this.mesh.position.x - this.lastPos.x
     const dz = this.mesh.position.z - this.lastPos.z
-    const speed = Math.sqrt(dx * dx + dz * dz) / Math.max(deltaTime, 0.0001)
+    let speed = Math.sqrt(dx * dx + dz * dz) / Math.max(deltaTime, 0.0001)
+    if (speed > 8) speed = 0 // защита от рывков/телепортов
     this.lastPos.set(this.mesh.position.x, 0, this.mesh.position.z)
 
+    // Тело всегда на земле — парения нет
+    this.mesh.position.y = 0
+
     if (speed > 0.15) {
-      this.walkPhase += deltaTime * (4 + speed * 1.6)
-      const sw = Math.sin(this.walkPhase) * 0.55
+      this.walkPhase += deltaTime * (3 + speed * 1.2)
+      const sw = Math.sin(this.walkPhase) * 0.35
       this.bodyParts.legL.rotation.x = sw
       this.bodyParts.legR.rotation.x = -sw
       if (this.role === 'melee') {
-        this.bodyParts.leftArm.rotation.x = -sw * 0.35
-        this.bodyParts.rightArm.rotation.x = sw * 0.35
+        this.bodyParts.leftArm.rotation.x = -sw * 0.3
+        this.bodyParts.rightArm.rotation.x = sw * 0.3
       }
-      this.mesh.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.045
     } else {
       this.bodyParts.legL.rotation.x *= 0.8
       this.bodyParts.legR.rotation.x *= 0.8
@@ -234,9 +236,9 @@ export class Bogatyr {
         this.bodyParts.leftArm.rotation.x *= 0.8
         this.bodyParts.rightArm.rotation.x *= 0.8
       }
-      this.mesh.position.y = 0
     }
 
+    // Покачивание — локально, не поднимая меш
     this.breathPhase += deltaTime * 2
     const breath = Math.sin(this.breathPhase) * 0.02
     this.bodyParts.torso.position.y = breath
@@ -246,6 +248,13 @@ export class Bogatyr {
       this.bodyParts.shield.rotation.z = Math.sin(this.breathPhase * 0.7) * 0.05
       this.bodyParts.sword.rotation.z = -0.2 + Math.sin(this.breathPhase * 0.5) * 0.03
     }
+  }
+
+  public setDraw(p: number): void {
+    if (this.role !== 'archer' || !this.bowString || !this.bowArrow) return
+    this.bowString.position.z = p * 0.16
+    this.bowArrow.position.z = p * 0.16 - 0.25
+    this.bodyParts.rightArm.rotation.x = -0.3 - p * 0.5
   }
 
   public takeDamage(amount: number): boolean {

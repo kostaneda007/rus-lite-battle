@@ -14,6 +14,52 @@ export class FortressMap {
     this.physics = physics
   }
 
+  public build(): void {
+    this.createSky()
+    this.createGround()
+    this.createWalls()
+    this.createTowers()
+    this.createGates()
+    this.createHouses()
+    this.createTrees()
+    this.createRocks()
+    this.createBarrels()
+    this.createTorches()
+  }
+
+  private createSky(): void {
+    const skyGeo = new THREE.SphereGeometry(400, 16, 16)
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: {
+        topColor: { value: new THREE.Color(0x2a5a9a) },
+        bottomColor: { value: new THREE.Color(0xffb877) },
+        offset: { value: 30 },
+        exponent: { value: 0.5 },
+      },
+      vertexShader: `
+        varying vec3 vWorldPosition;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 bottomColor;
+        uniform float offset;
+        uniform float exponent;
+        varying vec3 vWorldPosition;
+        void main() {
+          float h = normalize(vWorldPosition + offset).y;
+          gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
+        }
+      `,
+      side: THREE.BackSide,
+    })
+    this.scene.add(new THREE.Mesh(skyGeo, skyMat))
+  }
+
   private stoneTexture(): THREE.CanvasTexture {
     const c = document.createElement('canvas')
     c.width = 256; c.height = 256
@@ -75,24 +121,20 @@ export class FortressMap {
     return t
   }
 
-  public build(): void {
-    const stone = this.stoneTexture()
-    const roof = this.roofTexture()
-    const ground = this.groundTexture()
-    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
-    const roofMat = new THREE.MeshStandardMaterial({ map: roof, bumpMap: roof, bumpScale: 0.02, roughness: 0.9 })
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x2e2e33, metalness: 0.8, roughness: 0.45 })
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.85 })
-    const bannerMat = new THREE.MeshStandardMaterial({ color: 0x1e3a6e, roughness: 0.8, side: THREE.DoubleSide })
-
-    const gMat = new THREE.MeshStandardMaterial({ map: ground, bumpMap: ground, bumpScale: 0.02, roughness: 0.95 })
-    const gMesh = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), gMat)
-    gMesh.rotation.x = -Math.PI / 2
-    gMesh.receiveShadow = true
-    this.scene.add(gMesh)
+  private createGround(): void {
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(150, 150),
+      new THREE.MeshStandardMaterial({ map: this.groundTexture(), bumpMap: this.groundTexture(), bumpScale: 0.02, roughness: 0.95 })
+    )
+    ground.rotation.x = -Math.PI / 2
+    ground.receiveShadow = true
+    this.scene.add(ground)
     this.physics.addStaticCollider(new THREE.Vector3(0, 0, 0), new THREE.Vector3(75, 0.1, 75), 'ground')
+  }
 
-    // Куртинные стены с проёмом под ворота
+  private createWalls(): void {
+    const stone = this.stoneTexture()
+    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
     const wallH = 7
     const segs: Array<[number, number, number, number]> = [
       [-40, -75, 70, 2], [40, -75, 70, 2], [-40, 75, 70, 2], [40, 75, 70, 2],
@@ -106,7 +148,6 @@ export class FortressMap {
       this.physics.addStaticCollider(new THREE.Vector3(x, wallH / 2, z), new THREE.Vector3(w / 2, wallH / 2, d / 2), 'wall')
     }
 
-    // Зубцы инстансами
     const merlonGeo = new THREE.BoxGeometry(1.2, 1.3, 2.2)
     const merlons: THREE.Matrix4[] = []
     const tmp = new THREE.Object3D()
@@ -136,8 +177,13 @@ export class FortressMap {
     merlons.forEach((m, i) => merlonMesh.setMatrixAt(i, m))
     merlonMesh.castShadow = true
     this.scene.add(merlonMesh)
+  }
 
-    // Угловые башни с шатрами
+  private createTowers(): void {
+    const stone = this.stoneTexture()
+    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
+    const roofMat = new THREE.MeshStandardMaterial({ map: this.roofTexture(), bumpMap: this.roofTexture(), bumpScale: 0.02, roughness: 0.9 })
+    const towerPos: Array<[number, number]> = [[-70, -70], [70, -70], [-70, 70], [70, 70]]
     for (const [tx, tz] of towerPos) {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.2, 10, 14), stoneMat)
       base.position.set(tx, 5, tz); base.castShadow = true; base.receiveShadow = true
@@ -147,8 +193,13 @@ export class FortressMap {
       this.scene.add(cap)
       this.physics.addStaticCollider(new THREE.Vector3(tx, 5, tz), new THREE.Vector3(4, 5, 4), 'tower')
     }
+  }
 
-    // Воротные башни + порткулис
+  private createGates(): void {
+    const stone = this.stoneTexture()
+    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
+    const roofMat = new THREE.MeshStandardMaterial({ map: this.roofTexture(), roughness: 0.9 })
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x2e2e33, metalness: 0.8, roughness: 0.45 })
     for (const gz of [-75, 75]) {
       for (const gx of [-6, 6]) {
         const t = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 9, 12), stoneMat)
@@ -169,7 +220,6 @@ export class FortressMap {
       }
     }
 
-    // Донжон
     const keep = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.8, 14, 16), stoneMat)
     keep.position.set(0, 7, 0); keep.castShadow = true; keep.receiveShadow = true
     this.scene.add(keep)
@@ -177,15 +227,14 @@ export class FortressMap {
     keepRoof.position.set(0, 17, 0); keepRoof.castShadow = true
     this.scene.add(keepRoof)
     this.physics.addStaticCollider(new THREE.Vector3(0, 7, 0), new THREE.Vector3(5.4, 7, 5.4), 'keep')
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 6), woodMat)
-    pole.position.set(0, 22, 0)
-    this.scene.add(pole)
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), bannerMat)
-    flag.position.set(1.2, 23, 0)
-    this.scene.add(flag)
-    this.banners.push(flag)
+  }
 
-    // Дома с черепицей, окнами, дверьми
+  private createHouses(): void {
+    const stone = this.stoneTexture()
+    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
+    const roofMat = new THREE.MeshStandardMaterial({ map: this.roofTexture(), roughness: 0.9 })
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.85 })
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x2e2e33, metalness: 0.8, roughness: 0.45 })
     for (const [hx, hz] of [[-30, -30], [30, -30], [-30, 30], [30, 30]] as Array<[number, number]>) {
       const base = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 8), stoneMat)
       base.position.set(hx, 2, hz); base.castShadow = true; base.receiveShadow = true
@@ -203,60 +252,45 @@ export class FortressMap {
       }
       this.physics.addStaticCollider(new THREE.Vector3(hx, 2, hz), new THREE.Vector3(4, 2, 4), 'house')
     }
+  }
 
-    // Колодец
-    const well = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 1, 12), stoneMat)
-    well.position.set(14, 0.5, 14); well.castShadow = true
-    this.scene.add(well)
-    const wellRoof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.2, 6), roofMat)
-    wellRoof.position.set(14, 3, 14); wellRoof.castShadow = true
-    this.scene.add(wellRoof)
-    for (const px of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2, 6), woodMat)
-      post.position.set(14 + px, 1.5, 14)
-      this.scene.add(post)
+  private createTrees(): void {
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.9 })
+    const leavesMat = new THREE.MeshStandardMaterial({ color: 0x2d5016, roughness: 0.9 })
+    const treePositions = [
+      [-50, 0, -10], [-40, 0, 10], [50, 0, -20], [45, 0, 15],
+      [-10, 0, -50], [15, 0, 50], [-55, 0, 40], [55, 0, -45],
+    ]
+    for (const [x, _, z] of treePositions) {
+      const height = 4 + Math.random() * 3
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, height, 6), trunkMat)
+      trunk.position.set(x, height / 2, z); trunk.castShadow = true
+      this.scene.add(trunk)
+      for (let i = 0; i < 3; i++) {
+        const leaves = new THREE.Mesh(new THREE.SphereGeometry(1.5 - i * 0.3, 8, 6), leavesMat)
+        leaves.position.set(x + (Math.random() - 0.5) * 0.5, height + i * 0.8, z + (Math.random() - 0.5) * 0.5)
+        leaves.castShadow = true
+        this.scene.add(leaves)
+      }
     }
+  }
 
-    // Знамёна на стенах
-    for (const [bx, bz] of [[-40, -74], [40, -74], [-40, 74], [40, 74], [-74, -40], [74, 40]] as Array<[number, number]>) {
-      const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.6), bannerMat)
-      b.position.set(bx, 5.4, bz)
-      if (Math.abs(bx) > 70) b.rotation.y = Math.PI / 2
-      this.scene.add(b)
-      this.banners.push(b)
+  private createRocks(): void {
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x666666, roughness: 0.95, metalness: 0.05 })
+    const rockPositions = [
+      [-20, 0.5, -15], [25, 0.4, 20], [-15, 0.6, 35], [40, 0.3, -40],
+    ]
+    for (const [x, y, z] of rockPositions) {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + Math.random() * 0.5, 0), rockMat)
+      rock.position.set(x, y, z)
+      rock.rotation.set(Math.random(), Math.random(), Math.random())
+      rock.castShadow = true; rock.receiveShadow = true
+      this.scene.add(rock)
     }
+  }
 
-    // Факелы у ворот
-    for (const gz of [-72, 72]) {
-      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7722 }))
-      flame.position.set(6, 6.4, gz)
-      this.scene.add(flame)
-      this.flames.push(flame)
-      const l = new THREE.PointLight(0xff7722, 1.4, 16)
-      l.position.set(6, 6.6, gz)
-      this.scene.add(l)
-      this.torchLights.push(l)
-    }
-
-    // Трава инстансами
-    const bladeGeo = new THREE.PlaneGeometry(0.08, 0.4)
-    bladeGeo.translate(0, 0.2, 0)
-    const bladeMat = new THREE.MeshStandardMaterial({ color: 0x5d8040, roughness: 0.9, side: THREE.DoubleSide })
-    const grass = new THREE.InstancedMesh(bladeGeo, bladeMat, 600)
-    const col = new THREE.Color()
-    for (let i = 0; i < 600; i++) {
-      tmp.position.set((Math.random() - 0.5) * 140, 0, (Math.random() - 0.5) * 140)
-      tmp.rotation.set(0, Math.random() * Math.PI, 0)
-      tmp.scale.setScalar(0.7 + Math.random() * 0.9)
-      tmp.updateMatrix()
-      grass.setMatrixAt(i, tmp.matrix)
-      col.setHSL(0.24 + Math.random() * 0.06, 0.45, 0.28 + Math.random() * 0.14)
-      grass.setColorAt(i, col)
-    }
-    grass.receiveShadow = true
-    this.scene.add(grass)
-
-    // Бочки и ящики
+  private createBarrels(): void {
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 })
     for (const [bx, bz] of [[-24, -24], [-22.5, -24], [24, 24], [16, 12]] as Array<[number, number]>) {
       const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.1, 12), woodMat)
       barrel.position.set(bx, 0.55, bz); barrel.castShadow = true
@@ -264,13 +298,25 @@ export class FortressMap {
     }
   }
 
+  private createTorches(): void {
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x3d2817 })
+    for (const [tx, tz] of [[-70, -70], [70, -70], [-70, 70], [70, 70], [0, -72], [0, 72]] as Array<[number, number]>) {
+      const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.6, 6), woodMat)
+      torch.position.set(tx, 5.5, tz)
+      this.scene.add(torch)
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7722 }))
+      flame.position.set(tx, 5.9, tz)
+      this.scene.add(flame)
+      this.flames.push(flame)
+      const l = new THREE.PointLight(0xff7722, 1.4, 16)
+      l.position.set(tx, 6.1, tz)
+      this.scene.add(l)
+      this.torchLights.push(l)
+    }
+  }
+
   public update(deltaTime: number, windX: number, windZ: number): void {
     this.time += deltaTime
-    for (let i = 0; i < this.banners.length; i++) {
-      const b = this.banners[i]
-      b.rotation.z = Math.sin(this.time * 2.2 + i) * 0.07 + windX * 0.02
-      b.rotation.x = Math.sin(this.time * 1.7 + i * 2) * 0.05 + windZ * 0.02
-    }
     for (let i = 0; i < this.flames.length; i++) {
       const f = 1 + Math.sin(this.time * 11 + i * 3) * 0.18
       this.flames[i].scale.setScalar(f)
