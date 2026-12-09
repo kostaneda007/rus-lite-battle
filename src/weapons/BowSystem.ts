@@ -69,7 +69,6 @@ export class BowSystem {
     tip.position.z = -0.33
     this.arrowGroup.add(tip)
 
-    // Перья
     for (let i = 0; i < 3; i++) {
       const feather = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.08), featherMat)
       const angle = (i / 3) * Math.PI * 2
@@ -79,7 +78,6 @@ export class BowSystem {
     }
     this.mesh.add(this.arrowGroup)
 
-    // Дуга натяжения — сегменты прямо на луке
     const tickGeo = new THREE.BoxGeometry(0.012, 0.05, 0.012)
     for (let i = 0; i < GAUGE_TICKS; i++) {
       const a = (Math.PI * i) / (GAUGE_TICKS - 1)
@@ -90,38 +88,12 @@ export class BowSystem {
       this.ticks.push(tick)
     }
 
-    // Бегунок — золотой шарик
     this.runner = new THREE.Mesh(
       new THREE.SphereGeometry(0.02, 10, 8),
       new THREE.MeshBasicMaterial({ color: 0xffe08a })
     )
     this.runner.visible = false
     this.mesh.add(this.runner)
-
-    // Цифры на дуге — canvas-текстура
-    const labelCanvas = document.createElement('canvas')
-    labelCanvas.width = 128
-    labelCanvas.height = 256
-    const labelCtx = labelCanvas.getContext('2d')!
-    labelCtx.fillStyle = '#e8e8f0'
-    labelCtx.font = 'bold 16px monospace'
-    labelCtx.textAlign = 'center'
-    labelCtx.textBaseline = 'middle'
-    const labels = [0, 20, 40, 60, 80, 100]
-    for (const val of labels) {
-      const a = (Math.PI * val) / 100
-      const y = Math.cos(a) * (GAUGE_R + 0.08)
-      const z = -Math.sin(a) * (GAUGE_R + 0.08)
-      // Рисуем цифры в мировых координатах, потом спроецируем
-      labelCtx.fillText(`${val}`, 64, 128 - (a / Math.PI) * 200)
-    }
-    const labelTex = new THREE.CanvasTexture(labelCanvas)
-    const labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: labelTex, transparent: true, depthTest: false
-    }))
-    labelSprite.scale.set(0.3, 0.6, 1)
-    labelSprite.position.set(0, 0.35, -0.05)
-    this.mesh.add(labelSprite)
 
     this.mesh.position.set(0.32, -0.28, -0.55)
     this.mesh.rotation.y = 0.15
@@ -187,14 +159,12 @@ export class BowSystem {
     const p = this.getDrawProgress()
     this.applyDraw(p)
 
-    // Заполняем сегменты дуги
     for (let i = 0; i < GAUGE_TICKS; i++) {
       const on = this.drawing && i / (GAUGE_TICKS - 1) <= p + 0.0001
       const m = this.ticks[i].material as THREE.MeshBasicMaterial
       m.color.setHex(on ? (p >= 1 ? 0xffe08a : 0xd4a017) : 0x3a3a44)
     }
 
-    // Бегунок скользит по дуге
     this.runner.visible = this.drawing
     if (this.drawing) {
       const a = Math.PI * p
