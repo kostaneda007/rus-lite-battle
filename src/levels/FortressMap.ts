@@ -122,9 +122,10 @@ export class FortressMap {
   }
 
   private createGround(): void {
+    const tex = this.groundTexture()
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(150, 150),
-      new THREE.MeshStandardMaterial({ map: this.groundTexture(), bumpMap: this.groundTexture(), bumpScale: 0.02, roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.02, roughness: 0.95 })
     )
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
@@ -133,8 +134,8 @@ export class FortressMap {
   }
 
   private createWalls(): void {
-    const stone = this.stoneTexture()
-    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
+    const tex = this.stoneTexture()
+    const stoneMat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.03, roughness: 0.92 })
     const wallH = 7
     const segs: Array<[number, number, number, number]> = [
       [-40, -75, 70, 2], [40, -75, 70, 2], [-40, 75, 70, 2], [40, 75, 70, 2],
@@ -180,8 +181,8 @@ export class FortressMap {
   }
 
   private createTowers(): void {
-    const stone = this.stoneTexture()
-    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
+    const tex = this.stoneTexture()
+    const stoneMat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.03, roughness: 0.92 })
     const roofMat = new THREE.MeshStandardMaterial({ map: this.roofTexture(), bumpMap: this.roofTexture(), bumpScale: 0.02, roughness: 0.9 })
     const towerPos: Array<[number, number]> = [[-70, -70], [70, -70], [-70, 70], [70, 70]]
     for (const [tx, tz] of towerPos) {
@@ -196,10 +197,13 @@ export class FortressMap {
   }
 
   private createGates(): void {
-    const stone = this.stoneTexture()
-    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
+    const tex = this.stoneTexture()
+    const stoneMat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.03, roughness: 0.92 })
     const roofMat = new THREE.MeshStandardMaterial({ map: this.roofTexture(), roughness: 0.9 })
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x2e2e33, metalness: 0.8, roughness: 0.45 })
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.85 })
+    const bannerMat = new THREE.MeshStandardMaterial({ color: 0x1e3a6e, roughness: 0.8, side: THREE.DoubleSide })
+
     for (const gz of [-75, 75]) {
       for (const gx of [-6, 6]) {
         const t = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 9, 12), stoneMat)
@@ -227,11 +231,27 @@ export class FortressMap {
     keepRoof.position.set(0, 17, 0); keepRoof.castShadow = true
     this.scene.add(keepRoof)
     this.physics.addStaticCollider(new THREE.Vector3(0, 7, 0), new THREE.Vector3(5.4, 7, 5.4), 'keep')
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 6), woodMat)
+    pole.position.set(0, 22, 0)
+    this.scene.add(pole)
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), bannerMat)
+    flag.position.set(1.2, 23, 0)
+    this.scene.add(flag)
+    this.banners.push(flag)
+
+    for (const [bx, bz] of [[-40, -74], [40, -74], [-40, 74], [40, 74], [-74, -40], [74, 40]] as Array<[number, number]>) {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.6), bannerMat)
+      b.position.set(bx, 5.4, bz)
+      if (Math.abs(bx) > 70) b.rotation.y = Math.PI / 2
+      this.scene.add(b)
+      this.banners.push(b)
+    }
   }
 
   private createHouses(): void {
-    const stone = this.stoneTexture()
-    const stoneMat = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.03, roughness: 0.92 })
+    const tex = this.stoneTexture()
+    const stoneMat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.03, roughness: 0.92 })
     const roofMat = new THREE.MeshStandardMaterial({ map: this.roofTexture(), roughness: 0.9 })
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.85 })
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x2e2e33, metalness: 0.8, roughness: 0.45 })
@@ -261,7 +281,7 @@ export class FortressMap {
       [-50, 0, -10], [-40, 0, 10], [50, 0, -20], [45, 0, 15],
       [-10, 0, -50], [15, 0, 50], [-55, 0, 40], [55, 0, -45],
     ]
-    for (const [x, _, z] of treePositions) {
+    for (const [x, _y, z] of treePositions) {
       const height = 4 + Math.random() * 3
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, height, 6), trunkMat)
       trunk.position.set(x, height / 2, z); trunk.castShadow = true
@@ -317,8 +337,14 @@ export class FortressMap {
 
   public update(deltaTime: number, windX: number, windZ: number): void {
     this.time += deltaTime
+    const windBend = Math.sqrt(windX * windX + windZ * windZ)
+    for (let i = 0; i < this.banners.length; i++) {
+      const b = this.banners[i]
+      b.rotation.z = Math.sin(this.time * 2.2 + i) * 0.07 + windX * 0.03
+      b.rotation.x = Math.sin(this.time * 1.7 + i * 2) * 0.05 + windZ * 0.03
+    }
     for (let i = 0; i < this.flames.length; i++) {
-      const f = 1 + Math.sin(this.time * 11 + i * 3) * 0.18
+      const f = 1 + Math.sin(this.time * 11 + i * 3) * 0.18 + windBend * 0.03
       this.flames[i].scale.setScalar(f)
       this.torchLights[i].intensity = 1.2 + Math.sin(this.time * 13 + i) * 0.35
     }

@@ -22,6 +22,7 @@ export class ArrowSystem {
 
   constructor(scene: THREE.Scene) {
     this.scene = scene
+
     const shaft = new THREE.CylinderGeometry(0.016, 0.016, 0.8, 6)
     shaft.rotateX(Math.PI / 2)
     const tip = new THREE.ConeGeometry(0.032, 0.1, 6)
@@ -31,6 +32,7 @@ export class ArrowSystem {
     f1.translate(0, 0, -0.34)
     const f2 = new THREE.BoxGeometry(0.014, 0.05, 0.14)
     f2.translate(0, 0, -0.34)
+
     this.geometry = mergeGeometries([shaft, tip, f1, f2], true)
     this.materials = [
       new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.8 }),
@@ -49,6 +51,7 @@ export class ArrowSystem {
     mesh.position.copy(origin)
     mesh.castShadow = true
     this.scene.add(mesh)
+
     this.arrows.push({
       mesh,
       velocity: direction.clone().normalize().multiplyScalar(speed),
@@ -61,7 +64,7 @@ export class ArrowSystem {
 
   public update(
     deltaTime: number,
-    bogatyrs: Bogatyr[],
+    targets: Bogatyr[],
     playerPos: THREE.Vector3,
     blocking: boolean,
     forward: THREE.Vector3,
@@ -71,6 +74,7 @@ export class ArrowSystem {
     const playerCenter = playerPos.clone().add(new THREE.Vector3(0, 0.35, 0))
     for (let i = this.arrows.length - 1; i >= 0; i--) {
       const arrow = this.arrows[i]
+
       if (!arrow.alive) {
         arrow.deadTimer += deltaTime
         if (arrow.deadTimer > 5) {
@@ -79,8 +83,14 @@ export class ArrowSystem {
         }
         continue
       }
+
       arrow.velocity.y += this.gravity * deltaTime
-      if (this.wind) arrow.velocity.addScaledVector(this.wind.getVector(), 0.3 * deltaTime)
+
+      if (this.wind) {
+        const sp = arrow.velocity.length()
+        const drag = 0.55 * (25 / Math.max(sp, 8))
+        arrow.velocity.addScaledVector(this.wind.getVector(), drag * deltaTime)
+      }
 
       const halfStep = deltaTime / 2
       for (let s = 0; s < 2; s++) {
@@ -97,7 +107,7 @@ export class ArrowSystem {
             break
           }
         } else {
-          for (const target of bogatyrs) {
+          for (const target of targets) {
             if (!target.isAlive) continue
             const bodyCenter = target.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0))
             if (arrow.mesh.position.distanceTo(bodyCenter) < 0.6) {
@@ -118,7 +128,10 @@ export class ArrowSystem {
           break
         }
       }
-      if (arrow.alive) arrow.mesh.lookAt(arrow.mesh.position.clone().add(arrow.velocity))
+
+      if (arrow.alive) {
+        arrow.mesh.lookAt(arrow.mesh.position.clone().add(arrow.velocity))
+      }
     }
   }
 }
