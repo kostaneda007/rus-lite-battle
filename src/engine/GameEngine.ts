@@ -166,7 +166,14 @@ export class GameEngine {
     document.addEventListener('keydown', (event) => {
       if (event.code === 'Digit1') this.switchWeapon('bow')
       if (event.code === 'Digit2') this.switchWeapon('sword')
+      if (event.code === 'KeyE') this.interactWithDoors()
     })
+  }
+
+  private interactWithDoors(): void {
+    const playerPos = this.playerController.getPosition()
+    this.sceneManager.interactDoors(playerPos)
+    this.audio.step()
   }
 
   private switchWeapon(slot: WeaponSlot): void {
@@ -368,6 +375,7 @@ export class GameEngine {
     const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize()
     const rel = this.windSystem.getRelative(forward, right)
     const draw = this.bowSystem.getDrawProgress()
+
     this.bowSystem.setWindInfo(windStrength, rel.label)
 
     this.hud.update({

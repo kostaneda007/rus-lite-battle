@@ -19,6 +19,10 @@ export class SceneManager {
     if (this.fortressMap) this.fortressMap.update(deltaTime, windX, windZ)
   }
 
+  public interactDoors(playerPos: THREE.Vector3): void {
+    if (this.fortressMap) this.fortressMap.interactDoors(playerPos)
+  }
+
   public dispose(): void {
     this.fortressMap = null
   }

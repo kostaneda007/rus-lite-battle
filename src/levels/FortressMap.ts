@@ -8,6 +8,7 @@ export class FortressMap {
   private flames: THREE.Mesh[] = []
   private torchLights: THREE.PointLight[] = []
   private time: number = 0
+  private doors: { mesh: THREE.Mesh; open: boolean; angle: number }[] = []
 
   constructor(scene: THREE.Scene, physics: PhysicsManager) {
     this.scene = scene
@@ -25,6 +26,8 @@ export class FortressMap {
     this.createRocks()
     this.createBarrels()
     this.createTorches()
+    this.createLadders()
+    this.createDoors()
   }
 
   private createSky(): void {
@@ -122,10 +125,9 @@ export class FortressMap {
   }
 
   private createGround(): void {
-    const tex = this.groundTexture()
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(150, 150),
-      new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.02, roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ map: this.groundTexture(), bumpMap: this.groundTexture(), bumpScale: 0.02, roughness: 0.95 })
     )
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
@@ -335,6 +337,71 @@ export class FortressMap {
     }
   }
 
+  private createLadders(): void {
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.85 })
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.7, roughness: 0.4 })
+    
+    // Лестницы к каждой башне
+    const ladderPositions: Array<[number, number, number, number]> = [
+      [-66, 0, -66, 0],
+      [66, 0, -66, Math.PI / 2],
+      [-66, 0, 66, -Math.PI / 2],
+      [66, 0, 66, Math.PI],
+    ]
+    
+    for (const [x, _y, z, rot] of ladderPositions) {
+      const ladder = new THREE.Group()
+      
+      // Две вертикальные стойки
+      for (const sx of [-0.3, 0.3]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 10, 6), woodMat)
+        post.position.set(sx, 5, 0)
+        post.castShadow = true
+        ladder.add(post)
+      }
+      
+      // Ступеньки
+      for (let i = 0; i < 15; i++) {
+        const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 6), ironMat)
+        rung.position.set(0, 0.5 + i * 0.65, 0)
+        rung.rotation.z = Math.PI / 2
+        rung.castShadow = true
+        ladder.add(rung)
+      }
+      
+      ladder.position.set(x, 0, z)
+      ladder.rotation.y = rot
+      this.scene.add(ladder)
+      
+      // Физика лестницы (упрощённо - как стена)
+      this.physics.addStaticCollider(
+        new THREE.Vector3(x, 5, z),
+        new THREE.Vector3(0.4, 5, 0.1),
+        'ladder'
+      )
+    }
+  }
+
+  private createDoors(): void {
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a2f18, roughness: 0.85 })
+    
+    // Двери в домах
+    const doorPositions: Array<[number, number, number]> = [
+      [-30, 1.15, -26],
+      [30, 1.15, -26],
+      [-30, 1.15, 34],
+      [30, 1.15, 34],
+    ]
+    
+    for (const [x, y, z] of doorPositions) {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, 0.12), woodMat)
+      door.position.set(x, y, z)
+      door.castShadow = true
+      this.scene.add(door)
+      this.doors.push({ mesh: door, open: false, angle: 0 })
+    }
+  }
+
   public update(deltaTime: number, windX: number, windZ: number): void {
     this.time += deltaTime
     const windBend = Math.sqrt(windX * windX + windZ * windZ)
@@ -347,6 +414,22 @@ export class FortressMap {
       const f = 1 + Math.sin(this.time * 11 + i * 3) * 0.18 + windBend * 0.03
       this.flames[i].scale.setScalar(f)
       this.torchLights[i].intensity = 1.2 + Math.sin(this.time * 13 + i) * 0.35
+    }
+    
+    // Анимация дверей
+    for (const door of this.doors) {
+      const targetAngle = door.open ? Math.PI / 2 : 0
+      door.angle += (targetAngle - door.angle) * Math.min(1, deltaTime * 5)
+      door.mesh.rotation.y = door.angle
+    }
+  }
+
+  public interactDoors(playerPos: THREE.Vector3): void {
+    for (const door of this.doors) {
+      const dist = door.mesh.position.distanceTo(playerPos)
+      if (dist < 3) {
+        door.open = !door.open
+      }
     }
   }
 }

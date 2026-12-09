@@ -6,6 +6,7 @@ export interface InputState {
   sprint: boolean
   jump: boolean
   crouch: boolean
+  interact: boolean
   mouseX: number
   mouseY: number
   pointerLocked: boolean
@@ -16,6 +17,7 @@ export class InputManager {
   private mouseMovement: { x: number; y: number } = { x: 0, y: 0 }
   private pointerLocked: boolean = false
   private sensitivity: number = 0.002
+  private interactPressed: boolean = false
 
   constructor() {
     window.addEventListener('keydown', this.onKeyDown)
@@ -45,6 +47,7 @@ export class InputManager {
       sprint: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
       jump: this.keys.has('Space'),
       crouch: this.keys.has('ControlLeft') || this.keys.has('ControlRight'),
+      interact: this.interactPressed,
       mouseX: this.mouseMovement.x,
       mouseY: this.mouseMovement.y,
       pointerLocked: this.pointerLocked,
@@ -52,12 +55,14 @@ export class InputManager {
     
     this.mouseMovement.x = 0
     this.mouseMovement.y = 0
+    this.interactPressed = false
     
     return state
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
     this.keys.add(event.code)
+    if (event.code === 'KeyE') this.interactPressed = true
   }
 
   private onKeyUp = (event: KeyboardEvent): void => {
