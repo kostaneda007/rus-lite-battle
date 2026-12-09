@@ -278,8 +278,8 @@ export class FortressMap {
   }
 
   private createTrees(): void {
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.9 })
-    const leavesMat = new THREE.MeshStandardMaterial({ color: 0x2d5016, roughness: 0.9 })
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9, metalness: 0.05 })
+    const leavesMat = new THREE.MeshStandardMaterial({ color: 0x3a7a28, roughness: 0.85, metalness: 0.05 })
     const treePositions = [
       [-50, 0, -10], [-40, 0, 10], [50, 0, -20], [45, 0, 15],
       [-10, 0, -50], [15, 0, 50], [-55, 0, 40], [55, 0, -45],

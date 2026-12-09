@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { SceneManager } from '../rendering/SceneManager'
 import { PhysicsManager } from '../physics/PhysicsManager'
 import { InputManager } from '../player/InputManager'
@@ -107,6 +108,9 @@ export class GameEngine {
     this.scene.add(sun)
     this.scene.add(new THREE.AmbientLight(0x5a6a8a, 0.45))
     this.scene.add(new THREE.HemisphereLight(0x9ab8e0, 0x3d3226, 0.5))
+    const pmrem = new THREE.PMREMGenerator(this.renderer)
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    pmrem.dispose()
   }
 
   private setupCombatHandlers(): void {

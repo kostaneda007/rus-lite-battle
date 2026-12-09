@@ -1,11 +1,18 @@
 import * as THREE from 'three'
 
 const C = {
-  steel: 0x6a6f78, gold: 0xc9a227, leather: 0x6b4423, mail: 0x8b8f96,
-  red: 0x8b1a1a, blue: 0x1e3a6e, skin: 0xd4a574, blade: 0xc8ccd2, beard: 0x8a6a3a,
+  steel: 0x9aa0a8,
+  gold: 0xe8c84a,
+  leather: 0x7a5230,
+  mail: 0xb8bec4,
+  red: 0xa82828,
+  blue: 0x2e5090,
+  skin: 0xd4a574,
+  blade: 0xd8dce2,
+  beard: 0x8a6a3a,
 }
 
-function mat(color: number, metalness: number = 0.3, roughness: number = 0.6): THREE.MeshStandardMaterial {
+function mat(color: number, metalness: number = 0.35, roughness: number = 0.65): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, metalness, roughness })
 }
 
@@ -37,20 +44,20 @@ export class Bogatyr {
   constructor(role: BogatyrRole = 'melee') {
     this.role = role
     this.mesh = new THREE.Group()
-    this.armorMat = mat(C.steel, 0.7, 0.4)
-    this.mailMat = mat(C.mail, 0.8, 0.35)
+    this.armorMat = mat(C.steel, 0.45, 0.55)
+    this.mailMat = mat(C.mail, 0.5, 0.5)
     this.bodyParts = this.buildBody()
     this.healthBar = this.createHealthBar()
     this.healthBarBg = this.createHealthBarBg()
   }
 
   private buildBody() {
-    const gold = mat(C.gold, 0.9, 0.25)
-    const leather = mat(C.leather, 0.1, 0.85)
-    const red = mat(C.red, 0.1, 0.8)
-    const blue = mat(C.blue, 0.1, 0.8)
-    const skin = mat(C.skin, 0, 0.9)
-    const blade = mat(C.blade, 0.95, 0.15)
+    const gold = mat(C.gold, 0.55, 0.5)
+    const leather = mat(C.leather, 0.05, 0.85)
+    const red = mat(C.red, 0.05, 0.8)
+    const blue = mat(C.blue, 0.05, 0.85)
+    const skin = mat(C.skin, 0.0, 0.9)
+    const blade = mat(C.blade, 0.6, 0.4)
     const blueCloak = new THREE.MeshStandardMaterial({ color: C.blue, roughness: 0.85, side: THREE.DoubleSide })
 
     const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
@@ -101,7 +108,7 @@ export class Bogatyr {
     cloak.position.set(0, 1.25, -0.06)
     cloak.castShadow = true
     this.mesh.add(cloak)
-    const cloakTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.505, 0.52, 0.06, 12, 1, true, Math.PI * 0.65, Math.PI * 0.7), new THREE.MeshStandardMaterial({ color: C.gold, metalness: 0.8, roughness: 0.3, side: THREE.DoubleSide }))
+    const cloakTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.505, 0.52, 0.06, 12, 1, true, Math.PI * 0.65, Math.PI * 0.7), new THREE.MeshStandardMaterial({ color: C.gold, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide }))
     cloakTrim.position.set(0, 0.72, -0.06)
     this.mesh.add(cloakTrim)
 
@@ -204,20 +211,15 @@ export class Bogatyr {
 
   public update(deltaTime: number): void {
     if (!this.isAlive) return
-
-    // Первый кадр после спавна/респавна: запоминаем позицию, без скачка фазы
     if (!this.lastPos) {
       this.lastPos = this.mesh.position.clone()
       return
     }
-
     const dx = this.mesh.position.x - this.lastPos.x
     const dz = this.mesh.position.z - this.lastPos.z
     let speed = Math.sqrt(dx * dx + dz * dz) / Math.max(deltaTime, 0.0001)
-    if (speed > 8) speed = 0 // защита от рывков/телепортов
+    if (speed > 8) speed = 0
     this.lastPos.set(this.mesh.position.x, 0, this.mesh.position.z)
-
-    // Тело всегда на земле — парения нет
     this.mesh.position.y = 0
 
     if (speed > 0.15) {
@@ -238,9 +240,8 @@ export class Bogatyr {
       }
     }
 
-    // Покачивание — локально, не поднимая меш
     this.breathPhase += deltaTime * 2
-    const breath = Math.sin(this.breathPhase) * 0.02
+    const breath = Math.sin(this.breathPhase) * 0.015
     this.bodyParts.torso.position.y = breath
     this.bodyParts.head.position.y = breath
     this.bodyParts.helmet.position.y = breath
