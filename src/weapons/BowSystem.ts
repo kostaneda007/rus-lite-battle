@@ -36,6 +36,8 @@ export class BowSystem {
   private drawTime: number = 0
   private arrows: number
   private config: BowConfig
+  private windStrength: number = 0
+  private windLabel: string = ''
   private up = new THREE.Vector3(0, 1, 0)
 
   constructor(config: BowConfig) {
@@ -99,6 +101,11 @@ export class BowSystem {
     this.mesh.rotation.y = 0.15
     this.mesh.visible = false
     this.applyDraw(0)
+  }
+
+  public setWindInfo(strength: number, label: string): void {
+    this.windStrength = strength
+    this.windLabel = label
   }
 
   private stretchString(seg: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3): void {

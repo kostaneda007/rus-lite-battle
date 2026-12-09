@@ -14,7 +14,6 @@ export interface HUDData {
 export interface MinimapBot { x: number; z: number; alive: boolean }
 
 const LABEL = 'font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#8a8a96;'
-const VALUE = 'font-variant-numeric:tabular-nums;color:#e8e8f0;'
 const PANEL = 'background:rgba(14,14,20,0.85);border:1px solid #2e2e3a;border-top:1px solid #6b5a2a;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.5);color:#c8c8d0;font-family:system-ui,-apple-system,sans-serif;pointer-events:none;'
 
 export class HUD {
