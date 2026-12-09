@@ -28,22 +28,18 @@ export class ArrowSystem {
     const tip = new THREE.ConeGeometry(0.032, 0.1, 6)
     tip.rotateX(Math.PI / 2)
     tip.translate(0, 0, 0.42)
+    const f1 = new THREE.BoxGeometry(0.05, 0.014, 0.14)
+    f1.translate(0, 0, -0.34)
+    const f2 = new THREE.BoxGeometry(0.014, 0.05, 0.14)
+    f2.translate(0, 0, -0.34)
 
-    // 3 пера под 120° на заднем конце
-    const feathers: THREE.BufferGeometry[] = []
-    for (let i = 0; i < 3; i++) {
-      const f = new THREE.BoxGeometry(0.004, 0.07, 0.16)
-      f.translate(0, 0.035, 0)
-      f.rotateZ((i / 3) * Math.PI * 2)
-      f.translate(0, 0, -0.32)
-      feathers.push(f)
-    }
-
-    this.geometry = mergeGeometries([shaft, tip, ...feathers], true)
-    const shaftMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.8 })
-    const tipMat = new THREE.MeshStandardMaterial({ color: 0x999999, metalness: 0.8, roughness: 0.3 })
-    const featherMat = new THREE.MeshStandardMaterial({ color: 0xcc2222, roughness: 0.7, side: THREE.DoubleSide })
-    this.materials = [shaftMat, tipMat, featherMat, featherMat, featherMat]
+    this.geometry = mergeGeometries([shaft, tip, f1, f2], true)
+    this.materials = [
+      new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.8 }),
+      new THREE.MeshStandardMaterial({ color: 0x999999, metalness: 0.8, roughness: 0.3 }),
+      new THREE.MeshStandardMaterial({ color: 0xcc2222, roughness: 0.7 }),
+      new THREE.MeshStandardMaterial({ color: 0xcc2222, roughness: 0.7 }),
+    ]
   }
 
   public setWind(wind: WindSystem): void {
@@ -90,9 +86,10 @@ export class ArrowSystem {
 
       arrow.velocity.y += this.gravity * deltaTime
 
+      // Усиленный ветер — обратно пропорционален скорости
       if (this.wind) {
         const sp = arrow.velocity.length()
-        const drag = 0.5 * (30 / Math.max(sp, 10))
+        const drag = 2.5 * (50 / Math.max(sp, 15))
         arrow.velocity.addScaledVector(this.wind.getVector(), drag * deltaTime)
       }
 
