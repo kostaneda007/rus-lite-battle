@@ -269,7 +269,7 @@ export class GameEngine {
   private applyPlayerDamage(damage: number): void {
     this.playerHealth = Math.max(0, this.playerHealth - damage)
     this.audio.hitPlayer()
-    this.hud.toast(`Получен урон: ${damage}`)
+    this.hud.toast('Получен урон: ' + damage)
     if (this.playerHealth <= 0) {
       this.hud.toast('Ты пал! Возрождение через 3 сек...')
       setTimeout(() => {
@@ -365,7 +365,7 @@ export class GameEngine {
       (target, damage, headshot) => {
         const dead = target.takeDamage(damage)
         this.audio.hitBot()
-        this.hud.toast(headshot ? `ХЕДШОТ! −${damage}` : `Попадание! −${damage}`)
+        this.hud.toast(headshot ? 'ХЕДШОТ! -' + damage : 'Попадание! -' + damage)
         if (dead) {
           this.bowSystem.addArrows(3)
           this.hud.toast('Богатырь повержен! +3 стрелы')
