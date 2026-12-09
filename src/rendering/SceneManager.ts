@@ -23,6 +23,10 @@ export class SceneManager {
     if (this.fortressMap) this.fortressMap.interactDoors(playerPos)
   }
 
+  public getLadders(): { base: THREE.Vector3; top: THREE.Vector3 }[] {
+    return this.fortressMap ? this.fortressMap.getLadders() : []
+  }
+
   public dispose(): void {
     this.fortressMap = null
   }

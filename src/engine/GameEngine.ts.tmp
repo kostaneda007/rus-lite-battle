@@ -1,0 +1,16 @@
+
+  private interactWithLadders(): void {
+    const playerPos = this.playerController.getPosition()
+    for (const ladder of this.ladders) {
+      const dist = playerPos.distanceTo(ladder.base)
+      if (dist < 5) {
+        this.playerController.startClimb(ladder.top)
+        this.hud.toast('Подъём по лестнице...')
+        return
+      }
+    }
+    if (this.playerController.getState().isClimbing) {
+      this.playerController.stopClimb()
+      this.hud.toast('Спуск')
+    }
+  }

@@ -14,7 +14,8 @@ export class CameraController {
     const rotation = player.getRotation()
     const state = player.getState()
     this.camera.position.copy(position)
-    if (state.isSliding) this.camera.position.y += 0.05
+    if (state.isClimbing) this.camera.position.y += 1.5
+    else if (state.isSliding) this.camera.position.y += 0.05
     else if (state.isCrouching) this.camera.position.y += 0.25
     else this.camera.position.y += 0.75
     this.camera.rotation.copy(rotation)

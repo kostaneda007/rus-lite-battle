@@ -166,7 +166,8 @@ export class GameEngine {
     document.addEventListener('keydown', (event) => {
       if (event.code === 'Digit1') this.switchWeapon('bow')
       if (event.code === 'Digit2') this.switchWeapon('sword')
-      if (event.code === 'KeyE') this.interactWithDoors()
+      (if (event.code === 'KeyE') this.interactWithDoors()
+      if (event.code === 'KeyL') this.interactWithLadders())
     })
   }
 
@@ -183,6 +184,8 @@ export class GameEngine {
     this.weaponSystem.getMesh().visible = slot === 'sword'
     this.bowSystem.getMesh().visible = slot === 'bow'
   }
+
+  private ladders: { base: THREE.Vector3; top: THREE.Vector3 }[] = []
 
   private createBogatyrs(): void {
     const configs: Array<{ pos: [number, number, number]; role: 'melee' | 'archer'; patrol: Array<[number, number]> }> = [
@@ -259,6 +262,7 @@ export class GameEngine {
   public async initialize(): Promise<void> {
     await this.physicsManager.initialize()
     this.sceneManager.createFortress(this.physicsManager)
+    this.ladders = this.sceneManager.getLadders()
     this.createBogatyrs()
     this.playerController.initialize(this.physicsManager)
     this.debugPanel.initialize()
@@ -403,6 +407,22 @@ export class GameEngine {
     })
 
     this.renderer.render(this.scene, this.camera)
+  }
+
+  private interactWithLadders(): void {
+    const playerPos = this.playerController.getPosition()
+    for (const ladder of this.ladders) {
+      const dist = playerPos.distanceTo(ladder.base)
+      if (dist < 5) {
+        this.playerController.startClimb(ladder.top)
+        this.hud.toast("Подъём по лестнице...")
+        return
+      }
+    }
+    if (this.playerController.getState().isClimbing) {
+      this.playerController.stopClimb()
+      this.hud.toast("Спуск")
+    }
   }
 
   private onWindowResize = (): void => {

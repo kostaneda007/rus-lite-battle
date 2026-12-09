@@ -10,6 +10,7 @@ export interface PlayerState {
   isGrounded: boolean
   isCrouching: boolean
   isSliding: boolean
+  isClimbing: boolean
 }
 
 export class PlayerController {
@@ -19,15 +20,18 @@ export class PlayerController {
   private isGrounded: boolean = false
   private isCrouching: boolean = false
   private isSliding: boolean = false
+  private isClimbing: boolean = false
   private slideTimer: number = 0
   private body: RAPIER.RigidBody | null = null
   private collider: RAPIER.Collider | null = null
+  private climbTarget: THREE.Vector3 | null = null
 
   private inputManager: InputManager
   private walkSpeed: number = 4.0
   private sprintSpeed: number = 7.0
   private crouchSpeed: number = 2.0
   private slideSpeed: number = 10.0
+  private climbSpeed: number = 3.0
   private jumpForce: number = 7.0
   private gravity: number = -18.0
   private slideDuration: number = 0.8
@@ -59,7 +63,21 @@ export class PlayerController {
     if (input.left) moveDirection.sub(right)
     if (moveDirection.length() > 0) moveDirection.normalize()
 
-    if (this.isSliding) {
+    if (this.isClimbing && this.climbTarget) {
+      // Подъём по лестнице
+      const toTarget = this.climbTarget.clone().sub(this.position)
+      toTarget.y = 0
+      if (toTarget.length() > 0.5) {
+        toTarget.normalize()
+        this.velocity.x = toTarget.x * this.climbSpeed
+        this.velocity.z = toTarget.z * this.climbSpeed
+        this.velocity.y = this.climbSpeed * 0.8
+      } else {
+        this.isClimbing = false
+        this.climbTarget = null
+        this.velocity.y = 0
+      }
+    } else if (this.isSliding) {
       if (moveDirection.length() > 0) {
         this.velocity.x = moveDirection.x * this.slideSpeed
         this.velocity.z = moveDirection.z * this.slideSpeed
@@ -73,10 +91,12 @@ export class PlayerController {
       this.velocity.z = moveDirection.z * speed
     }
 
-    this.velocity.y += this.gravity * deltaTime
-    if (input.jump && this.isGrounded && !this.isCrouching && !this.isSliding) {
-      this.velocity.y = this.jumpForce
-      this.isGrounded = false
+    if (!this.isClimbing) {
+      this.velocity.y += this.gravity * deltaTime
+      if (input.jump && this.isGrounded && !this.isCrouching && !this.isSliding) {
+        this.velocity.y = this.jumpForce
+        this.isGrounded = false
+      }
     }
 
     const desired = this.velocity.clone().multiplyScalar(deltaTime)
@@ -98,6 +118,17 @@ export class PlayerController {
       this.slideTimer -= deltaTime
       if (this.slideTimer <= 0) this.isSliding = false
     }
+  }
+
+  public startClimb(target: THREE.Vector3): void {
+    this.isClimbing = true
+    this.climbTarget = target.clone()
+    this.isGrounded = false
+  }
+
+  public stopClimb(): void {
+    this.isClimbing = false
+    this.climbTarget = null
   }
 
   private handleCrouchAndSlide(input: { crouch: boolean; sprint: boolean; forward: boolean }): void {
@@ -126,6 +157,7 @@ export class PlayerController {
       isGrounded: this.isGrounded,
       isCrouching: this.isCrouching,
       isSliding: this.isSliding,
+      isClimbing: this.isClimbing,
     }
   }
 }

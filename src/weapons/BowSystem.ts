@@ -71,13 +71,12 @@ export class BowSystem {
     tip.position.z = -0.33
     this.arrowGroup.add(tip)
 
-    // Перья (оперение) на заднем конце стрелы — 3 пера под 120°
+    // Перья — плоские, как настоящие
     for (let i = 0; i < 3; i++) {
-      const feather = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.06, 0.11), featherMat)
-      feather.position.set(0, 0, 0.24)
-      feather.rotation.z = (i / 3) * Math.PI * 2
-      feather.position.x = Math.cos((i / 3) * Math.PI * 2) * 0.02
-      feather.position.y = Math.sin((i / 3) * Math.PI * 2) * 0.02
+      const feather = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.08), featherMat)
+      const angle = (i / 3) * Math.PI * 2
+      feather.position.set(Math.cos(angle) * 0.025, Math.sin(angle) * 0.025, 0.24)
+      feather.rotation.z = angle
       this.arrowGroup.add(feather)
     }
     this.mesh.add(this.arrowGroup)

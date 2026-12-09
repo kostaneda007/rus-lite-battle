@@ -9,6 +9,7 @@ export class FortressMap {
   private torchLights: THREE.PointLight[] = []
   private time: number = 0
   private doors: { mesh: THREE.Mesh; open: boolean; angle: number }[] = []
+  private ladders: { base: THREE.Vector3; top: THREE.Vector3 }[] = []
 
   constructor(scene: THREE.Scene, physics: PhysicsManager) {
     this.scene = scene
@@ -341,15 +342,15 @@ export class FortressMap {
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.85 })
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.7, roughness: 0.4 })
     
-    // Лестницы к каждой башне
-    const ladderPositions: Array<[number, number, number, number]> = [
-      [-66, 0, -66, 0],
-      [66, 0, -66, Math.PI / 2],
-      [-66, 0, 66, -Math.PI / 2],
-      [66, 0, 66, Math.PI],
+    // Лестницы к каждой башне — снаружи, под углом
+    const ladderPositions: Array<[number, number, number]> = [
+      [-70, 0, -70],
+      [70, 0, -70],
+      [-70, 0, 70],
+      [70, 0, 70],
     ]
     
-    for (const [x, _y, z, rot] of ladderPositions) {
+    for (const [tx, _ty, tz] of ladderPositions) {
       const ladder = new THREE.Group()
       
       // Две вертикальные стойки
@@ -369,36 +370,41 @@ export class FortressMap {
         ladder.add(rung)
       }
       
-      ladder.position.set(x, 0, z)
-      ladder.rotation.y = rot
+      // Позиция лестницы — у основания башни, повёрнута к центру
+      const angle = Math.atan2(-tz, -tx)
+      const dist = 4.5
+      const lx = tx + Math.cos(angle) * dist
+      const lz = tz + Math.sin(angle) * dist
+      
+      ladder.position.set(lx, 0, lz)
+      ladder.rotation.y = angle + Math.PI
       this.scene.add(ladder)
       
-      // Физика лестницы (упрощённо - как стена)
-      this.physics.addStaticCollider(
-        new THREE.Vector3(x, 5, z),
-        new THREE.Vector3(0.4, 5, 0.1),
-        'ladder'
-      )
+      this.ladders.push({
+        base: new THREE.Vector3(lx, 0, lz),
+        top: new THREE.Vector3(tx, 10, tz)
+      })
     }
   }
 
   private createDoors(): void {
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a2f18, roughness: 0.85 })
     
-    // Двери в домах
-    const doorPositions: Array<[number, number, number]> = [
-      [-30, 1.15, -26],
-      [30, 1.15, -26],
-      [-30, 1.15, 34],
-      [30, 1.15, 34],
+    // Двери в домах — открываются в сторону
+    const doorPositions: Array<[number, number, number, number]> = [
+      [-30, 1.15, -26, 0],
+      [30, 1.15, -26, 0],
+      [-30, 1.15, 34, Math.PI],
+      [30, 1.15, 34, Math.PI],
     ]
     
-    for (const [x, y, z] of doorPositions) {
+    for (const [x, y, z, rot] of doorPositions) {
       const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, 0.12), woodMat)
       door.position.set(x, y, z)
+      door.rotation.y = rot
       door.castShadow = true
       this.scene.add(door)
-      this.doors.push({ mesh: door, open: false, angle: 0 })
+      this.doors.push({ mesh: door, open: false, angle: rot })
     }
   }
 
@@ -418,7 +424,7 @@ export class FortressMap {
     
     // Анимация дверей
     for (const door of this.doors) {
-      const targetAngle = door.open ? Math.PI / 2 : 0
+      const targetAngle = door.open ? door.angle + Math.PI / 2 : door.angle
       door.angle += (targetAngle - door.angle) * Math.min(1, deltaTime * 5)
       door.mesh.rotation.y = door.angle
     }
@@ -431,5 +437,9 @@ export class FortressMap {
         door.open = !door.open
       }
     }
+  }
+
+  public getLadders(): { base: THREE.Vector3; top: THREE.Vector3 }[] {
+    return this.ladders
   }
 }
