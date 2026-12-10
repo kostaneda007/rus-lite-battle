@@ -208,19 +208,19 @@ export class GameEngine {
   }
 
   private createBogatyrs(): void {
-    const configs: Array<{ pos: [number, number, number]; role: 'melee' | 'archer'; patrol: Array<[number, number]> }> = [
-      { pos: [-40, 0, -40], role: 'melee', patrol: [[-40, -40], [-20, -40], [-20, -20], [-40, -20]] },
-      { pos: [40, 0, 40], role: 'melee', patrol: [[40, 40], [20, 40], [20, 20], [40, 20]] },
-      { pos: [18, 0, -18], role: 'melee', patrol: [[18, -18], [18, 18], [-18, 18], [-18, -18]] },
-      { pos: [-15, 0, 35], role: 'archer', patrol: [[-15, 35], [15, 35], [15, 15], [-15, 15]] },
-      { pos: [35, 0, -15], role: 'archer', patrol: [[35, -15], [35, 15], [15, 15], [15, -15]] },
+    const configs: Array<{ pos: [number, number, number]; preset: string; patrol: Array<[number, number]> }> = [
+      { pos: [-40, 0, -40], preset: 'guard', patrol: [[-40, -40], [-20, -40], [-20, -20], [-40, -20]] },
+      { pos: [40, 0, 40], preset: 'warrior', patrol: [[40, 40], [20, 40], [20, 20], [40, 20]] },
+      { pos: [18, 0, -18], preset: 'veteran', patrol: [[18, -18], [18, 18], [-18, 18], [-18, -18]] },
+      { pos: [-15, 0, 35], preset: 'archer', patrol: [[-15, 35], [15, 35], [15, 15], [-15, 15]] },
+      { pos: [35, 0, -15], preset: 'archer', patrol: [[35, -15], [35, 15], [15, 15], [15, -15]] },
     ]
     const shoot = (origin: THREE.Vector3, dir: THREE.Vector3, speed: number, damage: number): void => {
       this.arrowSystem.spawn(origin, dir, speed, damage, true)
       this.audio.bowEnemy()
     }
-    configs.forEach(({ pos, role, patrol }) => {
-      const bogatyr = new Bogatyr(role)
+    configs.forEach(({ pos, preset, patrol }) => {
+      const bogatyr = Bogatyr.create(preset)
       bogatyr.mesh.position.set(pos[0], pos[1], pos[2])
       bogatyr.addHealthBarToScene()
       this.scene.add(bogatyr.mesh)
