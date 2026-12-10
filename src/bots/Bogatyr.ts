@@ -15,6 +15,47 @@ const C = {
   helmet: 0x7a7f88,
 }
 
+
+
+function createNormalMap(size: number = 128): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  
+  // Базовый нормальный цвет (плоская поверхность)
+  ctx.fillStyle = '#8080ff';
+  ctx.fillRect(0, 0, size, size);
+  
+  // Рисуем заклёпки как bumps
+  for (let i = 0; i < 20; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const r = 3 + Math.random() * 4;
+    
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.5, '#c0c0ff');
+    grad.addColorStop(1, '#8080ff');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  // Горизонтальные линии (пластины)
+  for (let y = 0; y < size; y += 16) {
+    ctx.fillStyle = '#6060ff';
+    ctx.fillRect(0, y, size, 2);
+    ctx.fillStyle = '#a0a0ff';
+    ctx.fillRect(0, y + 2, size, 1);
+  }
+  
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 function mat(color: number, metalness: number = 0.4, roughness: number = 0.6): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, metalness, roughness })
 }
@@ -56,7 +97,11 @@ export class Bogatyr {
     this.role = role
     this.mesh = new THREE.Group()
     this.armorMat = mat(C.armor, 0.55, 0.45)
+    this.armorMat.normalMap = createNormalMap()
+    this.armorMat.normalScale = new THREE.Vector2(0.8, 0.8)
     this.mailMat = mat(C.mail, 0.6, 0.5)
+    this.mailMat.normalMap = createNormalMap(64)
+    this.mailMat.normalScale = new THREE.Vector2(1.2, 1.2)
     this.leatherMat = mat(C.leather, 0.1, 0.85)
     this.goldMat = mat(C.gold, 0.7, 0.3)
     this.bodyParts = this.buildBody()

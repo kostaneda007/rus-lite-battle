@@ -6,6 +6,7 @@ import { InputManager } from '../player/InputManager'
 import { PlayerController } from '../player/PlayerController'
 import { CameraController } from '../player/CameraController'
 import { DebugPanel } from '../debug/DebugPanel'
+import { PostProcessing } from '../rendering/PostProcessing'
 import { WeaponSystem, SWORD_CONFIG } from '../weapons/WeaponSystem'
 import { BowSystem, BOW_CONFIG } from '../weapons/BowSystem'
 import { ArrowSystem } from '../weapons/ArrowSystem'
@@ -39,6 +40,7 @@ export class GameEngine {
   private staminaSystem: StaminaSystem
   private hud: HUD
   private audio: AudioSystem
+  private postProcessing: PostProcessing | null = null
 
   private activeWeapon: WeaponSlot = 'bow'
   private playerHealth: number = 100
@@ -62,6 +64,7 @@ export class GameEngine {
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
     this.renderer.setSize(window.innerWidth, window.innerHeight)
+    if (this.postProcessing) this.postProcessing.resize(window.innerWidth, window.innerHeight)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -88,6 +91,7 @@ export class GameEngine {
     this.weaponSystem.getMesh().visible = false
     this.bowSystem.getMesh().visible = true
     this.setupLighting()
+    this.postProcessing = new PostProcessing(this.renderer, this.scene, this.camera)
     this.setupCombatHandlers()
     window.addEventListener('resize', this.onWindowResize)
   }
@@ -426,7 +430,8 @@ export class GameEngine {
       drawCalls: this.renderer.info.render.calls,
     })
 
-    this.renderer.render(this.scene, this.camera)
+    if (this.postProcessing) this.postProcessing.render()
+    else this.renderer.render(this.scene, this.camera)
   }
 
   private onWindowResize = (): void => {
