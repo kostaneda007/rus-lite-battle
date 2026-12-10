@@ -398,9 +398,9 @@ export class GameEngine {
 
     const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize()
     const rel = this.windSystem.getRelative(forward, right)
+    this.bowSystem.setWindInfo(windStrength, rel.label)
     const draw = this.bowSystem.getDrawProgress()
 
-    this.bowSystem.setWindInfo(windStrength, rel.label)
 
     this.hud.update({
       weapon: this.activeWeapon === 'sword' ? 'Меч' : 'Лук',
