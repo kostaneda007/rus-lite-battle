@@ -36,9 +36,9 @@ export class BowSystem {
   private drawTime: number = 0
   private arrows: number
   private config: BowConfig
+  private windStrength: number = 0
+  private windLabel: string = ''
   private up = new THREE.Vector3(0, 1, 0)
-  public windStrength: number = 0
-  public windLabel: string = ''
 
   constructor(config: BowConfig) {
     this.config = config
