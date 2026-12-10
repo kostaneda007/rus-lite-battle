@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 const C = {
-  armor: 0x9aa0a8,
+  armor: 0x8a8f98,
   armorDark: 0x6a6f78,
   gold: 0xe8c84a,
   leather: 0x7a5230,
@@ -20,26 +20,10 @@ function mat(color: number, metalness: number = 0.4, roughness: number = 0.6): T
 }
 
 export type BogatyrRole = 'melee' | 'archer'
-export type BogatyrType = 'warrior' | 'guard' | 'veteran'
-
-export interface BogatyrConfig {
-  role: BogatyrRole
-  type: BogatyrType
-  height: number
-  armorColor: number
-  cloakColor: number
-}
-
-export const BOGATYR_PRESETS: Record<string, BogatyrConfig> = {
-  warrior: { role: 'melee', type: 'warrior', height: 1.85, armorColor: C.armor, cloakColor: C.red },
-  guard: { role: 'melee', type: 'guard', height: 1.90, armorColor: C.armorDark, cloakColor: C.blue },
-  veteran: { role: 'melee', type: 'veteran', height: 1.95, armorColor: C.helmet, cloakColor: 0x4a1828 },
-  archer: { role: 'archer', type: 'warrior', height: 1.80, armorColor: C.leather, cloakColor: C.blue },
-}
 
 export class Bogatyr {
   public mesh: THREE.Group
-  public config: BogatyrConfig
+  public role: BogatyrRole
   public health: number = 100
   public maxHealth: number = 100
   public isAlive: boolean = true
@@ -67,19 +51,14 @@ export class Bogatyr {
   private lastPos: THREE.Vector3 | null = null
   private healthBar: THREE.Mesh
   private healthBarBg: THREE.Mesh
-  private scale: number
 
-  constructor(config: BogatyrConfig = BOGATYR_PRESETS.warrior) {
-    this.config = config
-    this.scale = config.height / 1.85
+  constructor(role: BogatyrRole = 'melee') {
+    this.role = role
     this.mesh = new THREE.Group()
-    this.mesh.scale.setScalar(this.scale)
-
-    this.armorMat = mat(config.armorColor, 0.55, 0.45)
+    this.armorMat = mat(C.armor, 0.55, 0.45)
     this.mailMat = mat(C.mail, 0.6, 0.5)
     this.leatherMat = mat(C.leather, 0.1, 0.85)
     this.goldMat = mat(C.gold, 0.7, 0.3)
-
     this.bodyParts = this.buildBody()
     this.healthBar = this.createHealthBar()
     this.healthBarBg = this.createHealthBarBg()
@@ -87,12 +66,12 @@ export class Bogatyr {
 
   private buildBody() {
     const red = mat(C.red, 0.1, 0.8)
-    const blue = mat(this.config.cloakColor, 0.1, 0.85)
+    const blue = mat(C.blue, 0.1, 0.85)
     const skin = mat(C.skin, 0.0, 0.9)
     const blade = mat(C.blade, 0.8, 0.2)
     const helmetMat = mat(C.helmet, 0.6, 0.4)
     const cloakMat = new THREE.MeshStandardMaterial({
-      color: this.config.cloakColor,
+      color: C.blue,
       roughness: 0.85,
       side: THREE.DoubleSide,
     })
@@ -231,7 +210,7 @@ export class Bogatyr {
     let shield: THREE.Object3D = new THREE.Group()
     let sword: THREE.Object3D = new THREE.Group()
 
-    if (this.config.role === 'melee') {
+    if (this.role === 'melee') {
       // Щит (круглый, с солнцем)
       const shieldGroup = new THREE.Group()
       const disc = add(shieldGroup, new THREE.CylinderGeometry(0.32, 0.32, 0.05, 20), red, 0, 0, 0)
@@ -320,7 +299,7 @@ export class Bogatyr {
       new THREE.PlaneGeometry(0.85, 0.09),
       new THREE.MeshBasicMaterial({ color: 0x00ff00 })
     )
-    bar.position.y = 2.35 / this.scale
+    bar.position.y = 2.35
     return bar
   }
 
@@ -329,7 +308,7 @@ export class Bogatyr {
       new THREE.PlaneGeometry(0.90, 0.13),
       new THREE.MeshBasicMaterial({ color: 0x000000 })
     )
-    bg.position.y = 2.35 / this.scale
+    bg.position.y = 2.35
     bg.position.z = -0.01
     return bg
   }
@@ -363,7 +342,7 @@ export class Bogatyr {
       this.bodyParts.torso.position.y = sway
       this.bodyParts.torso.rotation.z = Math.sin(this.walkPhase) * 0.03
 
-      if (this.config.role === 'melee') {
+      if (this.role === 'melee') {
         this.bodyParts.leftArm.rotation.x = -sw * 0.35
         this.bodyParts.rightArm.rotation.x = sw * 0.35
         this.bodyParts.shield.rotation.z = Math.sin(this.walkPhase * 0.7) * 0.04
@@ -385,7 +364,7 @@ export class Bogatyr {
       this.bodyParts.head.position.y = breath
       this.bodyParts.helmet.position.y = breath
 
-      if (this.config.role === 'melee') {
+      if (this.role === 'melee') {
         this.bodyParts.leftArm.rotation.x *= 0.85
         this.bodyParts.rightArm.rotation.x *= 0.85
         this.bodyParts.shield.rotation.z = Math.sin(this.breathPhase * 0.7) * 0.03
@@ -395,7 +374,7 @@ export class Bogatyr {
   }
 
   public setDraw(p: number): void {
-    if (this.config.role !== 'archer' || !this.bowString || !this.bowArrow) return
+    if (this.role !== 'archer' || !this.bowString || !this.bowArrow) return
     this.bowString.position.z = p * 0.18
     this.bowArrow.position.z = p * 0.18 - 0.28
     this.bodyParts.rightArm.rotation.x = -0.3 - p * 0.55
@@ -440,11 +419,5 @@ export class Bogatyr {
   public addHealthBarToScene(): void {
     this.mesh.add(this.healthBarBg)
     this.mesh.add(this.healthBar)
-  }
-
-  // Фабрика для создания богатыря по пресету
-  public static create(presetName: string): Bogatyr {
-    const config = BOGATYR_PRESETS[presetName] || BOGATYR_PRESETS.warrior
-    return new Bogatyr(config)
   }
 }
